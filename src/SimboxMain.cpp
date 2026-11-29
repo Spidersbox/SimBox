@@ -123,18 +123,10 @@ void SimboxMain::saveSettings()
 {
   QSettings settings("SimBox", "settings");
   settings.beginGroup("MainWindow");
+  settings.setValue("Window Location", QString("%1X%2").arg(x()).arg(y()));
 
-  if (settings.contains("pos"))
-  {
-    QPoint savedPos = settings.value("pos").toPoint();
-    if (QGuiApplication::screenAt(savedPos + QPoint(50, 50)))
-    {
-      move(savedPos);
-    }
-  }
-
-  PlaylistDir = settings.value("Playlist Dir", QDir::homePath()).toString();
-  SongDir     = settings.value("Song Dir", QDir::homePath()).toString();
+  settings.setValue("Playlist Dir",PlaylistDir);
+  settings.setValue("Song Dir",SongDir);
   settings.endGroup();
 
   settings.beginGroup("VU Display");
@@ -154,14 +146,10 @@ void SimboxMain::loadSettings()
   QSettings settings("SimBox", "settings");
   settings.beginGroup("MainWindow");
 
-  if (settings.contains("pos"))
+  if (settings.contains("Window Location"))
   {
-    QPoint savedPos = settings.value("pos").toPoint();
-    // Only restore if that coordinate is still on an active monitor
-    if (QGuiApplication::screenAt(savedPos + QPoint(50, 50)))
-    {
-      move(savedPos);
-    }
+    QStringList winPos= settings.value("Window Location","100X100").toString().split('X', Qt::SkipEmptyParts);
+    if (winPos.size() == 2)  move(winPos[0].toInt(), winPos[1].toInt());
   }
 
   if (settings.contains("Playlist Dir"))
