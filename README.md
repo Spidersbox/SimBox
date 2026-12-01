@@ -2,7 +2,7 @@
 
 A retro-styled desktop jukebox and playlist player ported from a 25-year-old Borland C++ Builder 3 Windows application to modern C++17 and Qt 5.
 
-![SimBox Screenshot](docs/simboxcp.png) ![Simbox Screenshot](docs/simboxop.png)
+![SimBox Screenshot](docs/simboxcp.png)
 
 ## Features
 
