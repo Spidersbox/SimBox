@@ -7,7 +7,10 @@ A retro-styled desktop jukebox and playlist player ported from a 25-year-old Bor
 ## Features
 
 - **Multi-Format Audio Playback:** Plays `.mp3`, `.wav`, and `.mid` / `.midi` files via `QMediaPlayer`.
-- **Classic Jukebox Interface:** Custom click-through window mask (`setMask`), draggable frameless skin, scrolling song-title marquee, elapsed/total time readouts, and 20-track paginated song cards with hover tooltips.
+- **Classic Jukebox Interface:** Custom click-through window mask (`setMask`), draggable frameless skin, scrolling song-title marquee, elapsed/total time readouts, and 20-track paginated song cards with hover
+- **Select Buttons:** Allows skipping songs without having to edit the playlist. 
+
+tooltips.
 - **Stereo LED VU Meters:** Real-time PCM peak metering (`QAudioProbe`) across 13 left and 13 right LEDs with:
   - **Bar**, **Dot**, and **Off** display modes
   - Configurable **phosphor ghost tails**
