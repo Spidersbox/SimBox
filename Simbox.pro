@@ -31,6 +31,10 @@ RESOURCES += \
     src/Simbox.qrc
 
 # Default rules for deployment.
-qnx: target.path = /tmp/$${TARGET}/bin
-else: unix:!android: target.path = /opt/$${TARGET}/bin
-!isEmpty(target.path): INSTALLS += target
+unix:!android {
+    custom_install.target = install
+    custom_install.commands = chmod +x $$PWD/install.sh && $$PWD/install.sh
+    custom_install.depends = first
+
+    QMAKE_EXTRA_TARGETS += custom_install
+}

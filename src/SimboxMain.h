@@ -157,6 +157,7 @@ private:
   QVector<PlaylistItem> m_playlist; // Grows dynamically to any size
   QVector<QPushButton*> m_songSlots;
   QVector<QPushButton*> m_selButtons;
+  QVector<QLabel*> m_selectDots;
   QVector<bool> m_selected;
   QVector<QPoint> m_leftLedCoords;   // 13 LEDs along the left side of the arch
   QVector<QPoint> m_rightLedCoords;  // 13 LEDs along the right side of the arc

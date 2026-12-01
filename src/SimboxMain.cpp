@@ -170,7 +170,7 @@ void SimboxMain::loadSettings()
   m_peakHoldBar   = settings.value("peakHoldBar", false).toBool();
   m_loopEnabled   = settings.value("loopEnabled", true).toBool();
   m_randomLoop    = settings.value("randomLoop", false).toBool();
-  m_ledIntervalMs = settings.value("ledIntervalMs", 20).toInt();
+  m_ledIntervalMs = settings.value("ledIntervalMs", 50).toInt();
   if (m_ledTimer) m_ledTimer->start(m_ledIntervalMs);
   settings.endGroup();
 }
@@ -344,20 +344,42 @@ void SimboxMain::createToolBars()
 //-----------------------------------------------------------------------------------------
 void SimboxMain::setupSongSlots()
 {
-  // Exact Y-coordinates from your original BCB3 SimBoxMain.cpp
   const int yCoords[10] = { 120, 136, 160, 176, 196, 212, 236, 248, 272, 288 };
+
+  // Adjustable X-coordinates for the outer gray number strips
+  const int leftDotX  = 80;
+  const int rightDotX = 342;
+
+  // Build one reusable 8x8 lime-green LED pixmap
+  QPixmap greenDot(8, 8);
+  greenDot.fill(Qt::transparent);
+  QPainter p(&greenDot);
+  p.setRenderHint(QPainter::Antialiasing);
+  p.setBrush(QColor(0, 255, 0));
+  p.setPen(QPen(QColor(0, 120, 0), 1));
+  p.drawEllipse(1, 1, 6, 6);
+  p.end();
 
   for (int i = 0; i < 20; ++i)
   {
-    QPushButton *btn = new QPushButton(this);
     int x = (i < 10) ? 96 : 225;
     int y = yCoords[i % 10];
 
+    // 1. Separate green LED dot in the outer gray strip
+    QLabel *dot = new QLabel(this);
+    int dotX = (i < 10) ? leftDotX : rightDotX;
+    dot->setGeometry(dotX, y + 3, 8, 8);
+    dot->setPixmap(greenDot);
+    dot->setAttribute(Qt::WA_TransparentForMouseEvents);
+    dot->hide();
+    m_selectDots.append(dot);
+
+    // 2. Song title card (clean text-only button, zero icon padding)
+    QPushButton *btn = new QPushButton(this);
     btn->setGeometry(x, y, 109, 14);
     btn->setCursor(Qt::PointingHandCursor);
     btn->setText(QString("Track %1").arg(i + 1));
 
-    // Tag each card with its 0..19 slot index and route double-clicks to eventFilter
     btn->setProperty("slotIndex", i);
     btn->installEventFilter(this);
     btn->setContextMenuPolicy(Qt::NoContextMenu);
@@ -382,37 +404,31 @@ void SimboxMain::updateSlotStyle(int slotIndex)
   int offset = (m_page * 20) + slotIndex;
   bool isPlaying = (offset == m_currentSong && offset < m_playlist.size());
 
-  // Warm pale-yellow highlight on the currently playing card, transparent otherwise
+  // Toggle the separate green LED dot in the gray strip
+  if (slotIndex < m_selectDots.size())
+  {
+    m_selectDots[slotIndex]->setVisible(m_selected[slotIndex]);
+  }
+
   QString bgRule = isPlaying ? "background-color: rgba(231, 253, 142, 210);"
                              : "background-color: transparent;";
 
   if (m_selected[slotIndex])
   {
-    QPixmap dot(8, 8);
-    dot.fill(Qt::transparent);
-    QPainter p(&dot);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setBrush(QColor(0, 255, 0));
-    p.setPen(QPen(QColor(0, 120, 0), 1));
-    p.drawEllipse(1, 1, 6, 6);
-    p.end();
-
-    slot->setIcon(QIcon(dot));
-    slot->setIconSize(QSize(8, 8));
     slot->setStyleSheet(
-        "QPushButton {" + bgRule +
-        "  color: black; font-family: Arial; font-size: 8pt; font-weight: bold; text-decoration: underline;"
-        "  border: none; text-align: left; padding-left: 2px;"
-        "}"
+      "QPushButton {" + bgRule +
+//      "  color: black; font-family: Arial; font-size: 8pt; font-weight: bold; text-decoration: underline;"
+      "  color: black; font-family: Arial; font-size: 7pt; font-weight: bold;"
+      "  border: none; text-align: left; padding-left: 2px; padding-right: 2px;"
+      "}"
     );
   }
   else
   {
-    slot->setIcon(QIcon());
     slot->setStyleSheet(
         "QPushButton {" + bgRule +
-        "  color: black; font-family: Arial; font-size: 8pt;"
-        "  border: none; text-align: left; padding-left: 10px;"
+        "  color: black; font-family: Arial; font-size: 7pt;"
+        "  border: none; text-align: left; padding-left: 2px; padding-right: 2px;"
         "}"
     );
   }
@@ -507,48 +523,65 @@ void SimboxMain::loadPlaylist(const QString &m3uPath)
 //-----------------------------------------------------------------------------------------
 QIcon SimboxMain::createSlicedButtonIcon(const QRect &rect)
 {
-  // 1. Slice the raw button patch directly from the loaded jukebox skin
+  // Slice the raw button patch directly from the loaded jukebox skin
   QImage baseImg = m_skin.copy(rect).toImage().convertToFormat(QImage::Format_ARGB32);
 
   QImage outImg = baseImg.copy();
+  QImage outHoverImg = baseImg.copy();
+
   QImage inImg(rect.size(), QImage::Format_ARGB32);
   inImg.fill(QColor(15, 15, 15)); // Dark inner recess shadow at top/left edge
 
-/*
-// Temporary alignment outline drawn directly onto the sliced pixmap
-QPainter outline(&outImg);
-outline.setPen(QColor(255, 0, 255)); // Bright magenta outline
-outline.drawRect(0, 0, outImg.width() - 1, outImg.height() - 1);
-outline.end();
-*/
+  QImage inHoverImg(rect.size(), QImage::Format_ARGB32);
+  inHoverImg.fill(QColor(25, 25, 25));
 
-  // 2. Make "Out" (unselected) lighter & "In" (selected) darker
+  // Build "Out" (145% brighter so buttons stand out clearly) and "Out Hover" (175% brighter)
   for (int y = 0; y < baseImg.height(); ++y)
   {
     for (int x = 0; x < baseImg.width(); ++x)
     {
       QColor c = baseImg.pixelColor(x, y);
-      outImg.setPixelColor(x, y, c.lighter(135)); // 35% brighter when popped out
+      outImg.setPixelColor(x, y, c.lighter(145));
+      outHoverImg.setPixelColor(x, y, c.lighter(175));
     }
   }
 
+  // Subtle rim highlight on hover so the hovered button pops clearly
+  {
+    QPainter hp(&outHoverImg);
+    hp.setPen(QPen(QColor(220, 245, 255, 160), 1));
+    hp.drawRect(0, 0, outHoverImg.width() - 1, outHoverImg.height() - 1);
+  }
+
   // Shift the darkened "In" face by (1, 1) px to give a tactile pressed-in feel
-  QPainter p(&inImg);
   QImage darkFace = baseImg.copy();
+  QImage darkHoverFace = baseImg.copy();
   for (int y = 0; y < darkFace.height(); ++y)
   {
     for (int x = 0; x < darkFace.width(); ++x)
     {
-      darkFace.setPixelColor(x, y, darkFace.pixelColor(x, y).darker(165)); // ~40% darker
+      QColor c = baseImg.pixelColor(x, y);
+      darkFace.setPixelColor(x, y, c.darker(165));
+      darkHoverFace.setPixelColor(x, y, c.darker(130)); // Slightly brighter when hovered while pressed
     }
   }
+
+  QPainter p(&inImg);
   p.drawImage(1, 1, darkFace);
   p.end();
 
-  // 3. Bind both states to a single QIcon (Off = Out, On = In)
+  QPainter ph(&inHoverImg);
+  ph.drawImage(1, 1, darkHoverFace);
+  ph.setPen(QPen(QColor(160, 255, 160, 150), 1));
+  ph.drawRect(0, 0, inHoverImg.width() - 1, inHoverImg.height() - 1);
+  ph.end();
+
+  // Bind Normal and Active (Hover) states for both Off (Out) and On (In)
   QIcon icon;
-  icon.addPixmap(QPixmap::fromImage(outImg), QIcon::Normal, QIcon::Off);
-  icon.addPixmap(QPixmap::fromImage(inImg), QIcon::Normal, QIcon::On);
+  icon.addPixmap(QPixmap::fromImage(outImg),      QIcon::Normal, QIcon::Off);
+  icon.addPixmap(QPixmap::fromImage(outHoverImg), QIcon::Active, QIcon::Off);
+  icon.addPixmap(QPixmap::fromImage(inImg),       QIcon::Normal, QIcon::On);
+  icon.addPixmap(QPixmap::fromImage(inHoverImg),  QIcon::Active, QIcon::On);
   return icon;
 }
 
@@ -592,10 +625,31 @@ void SimboxMain::setupSelectionButtons()
     btn->setGeometry(btnRect);
     btn->setCheckable(true);
     btn->setCursor(Qt::PointingHandCursor);
-    btn->setStyleSheet("QPushButton { border: none; background: transparent; padding: 0px; }");
 
-    btn->setIcon(createSlicedButtonIcon(btnRect));
-    btn->setIconSize(btnRect.size());
+ btn->setIcon(createSlicedButtonIcon(btnRect));
+    btn->setIconSize(btnRect.size() - QSize(2, 2)); // Leaves 1px around all 4 edges for the hover border
+    btn->setFocusPolicy(Qt::NoFocus);
+    btn->setStyleSheet(
+        "QPushButton {"
+        "  border-top: none;"
+        "  border-bottom: none;"
+        "  border-left: 1px solid rgba(255, 255, 255, 50);"
+        "  border-right: 1px solid rgba(255, 255, 255, 50);"
+        "  background: transparent;"
+        "  padding: 0px;"
+        "}"
+        "QPushButton:hover {"
+        "  border-left: 1px solid #d0e8ff;"
+        "  border-right: 1px solid #d0e8ff;"
+        "}"
+    );
+
+
+
+//btn->setStyleSheet("QPushButton { border: none; background: transparent; padding: 0px; }");
+
+//    btn->setIcon(createSlicedButtonIcon(btnRect));
+//    btn->setIconSize(btnRect.size());
 
     btn->setProperty("slotIndex", i);
     connect(btn, SIGNAL(toggled(bool)), this, SLOT(onSelectionButtonToggled(bool)));
@@ -855,7 +909,7 @@ void SimboxMain::savePlaylistClicked()
 {
   QString startDir = PlaylistDir.isEmpty() ? QDir::homePath() : PlaylistDir;
   QString filename = QFileDialog::getSaveFileName(
-              this, "Save Playlist", qApp->applicationDirPath(),
+              this, "Save Playlist", startDir,
               "Playlist files (*.m3u)");
 
   if (filename.isEmpty()) return;
