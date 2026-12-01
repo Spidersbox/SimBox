@@ -254,7 +254,6 @@ void SimboxMain::createActions()
 void SimboxMain::createMenus()
 {
   mainMenu = new QMenu(this);
-  mainMenu->addAction(openFileAction);
 
   QMenu *plSubMenu = mainMenu->addMenu(tr("&Play List"));
   plSubMenu->addAction(loadPlAction);
@@ -262,6 +261,7 @@ void SimboxMain::createMenus()
   plSubMenu->addAction(savePlAction);
   plSubMenu->addAction(editPlAction);
 
+  mainMenu->addAction(openFileAction);
   mainMenu->addAction(selectAllAction);
   mainMenu->addAction(deselectAllAction);
   mainMenu->addSeparator();
@@ -755,21 +755,22 @@ void SimboxMain::setupPageButtons()
 {
   // Left and right top-peak page flip buttons (adjust X/Y/W/H to match your top crown reflectors)
   m_prevPageBtn = new QPushButton("<", this);
-  m_prevPageBtn->setGeometry(135, 18, 28, 22);
+  m_prevPageBtn->setGeometry(125, 10, 35, 25);
   m_prevPageBtn->setCursor(Qt::PointingHandCursor);
   m_prevPageBtn->setToolTip("Previous Page");
   m_prevPageBtn->setStyleSheet(
-      "QPushButton { background: rgba(0, 0, 0, 120); color: #ffff00; font-weight: bold; border: 1px solid #666; border-radius: 4px; }"
-      "QPushButton:hover { background: rgba(255, 255, 0, 80); }"
+      "QPushButton { background:transparent; color: #6E302D; font-size: 30px; font-weight: bold; border: 0px;}"
+//      "QPushButton:hover { background: rgba(255, 255, 0, 80); }"
+      "QPushButton:hover { background:transparent; color: #904038; font-size: 30px; font-weight: bold; border: 0px; }"
   );
 
   m_nextPageBtn = new QPushButton(">", this);
-  m_nextPageBtn->setGeometry(267, 18, 28, 22);
+  m_nextPageBtn->setGeometry(270, 10, 35, 25);
   m_nextPageBtn->setCursor(Qt::PointingHandCursor);
   m_nextPageBtn->setToolTip("Next Page");
   m_nextPageBtn->setStyleSheet(
-      "QPushButton { background: rgba(0, 0, 0, 120); color: #ffff00; font-weight: bold; border: 1px solid #666; border-radius: 4px; }"
-      "QPushButton:hover { background: rgba(255, 255, 0, 80); }"
+      "QPushButton { background:transparent; color: #6E302D; font-size: 30px; font-weight: bold; border: 0px; }"
+      "QPushButton:hover { background:transparent; color: #904038; font-size: 30px; font-weight: bold; border: 0px; }"
   );
 
   connect(m_prevPageBtn, SIGNAL(clicked()), this, SLOT(prevPageClicked()));
